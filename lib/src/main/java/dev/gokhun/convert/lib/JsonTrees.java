@@ -2,6 +2,7 @@ package dev.gokhun.convert.lib;
 
 import static com.fasterxml.jackson.core.JsonParser.NumberTypeFP.BIG_DECIMAL;
 
+import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
@@ -11,6 +12,8 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.MissingNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.math.BigInteger;
 import java.util.Collection;
 import java.util.Date;
@@ -28,6 +31,7 @@ import java.util.Map;
  */
 final class JsonTrees {
   private static final JsonNodeFactory FACTORY = JsonNodeFactory.instance;
+  private static final JsonFactory JSON_FACTORY = new JsonFactory();
 
   private JsonTrees() {}
 
@@ -97,9 +101,10 @@ final class JsonTrees {
 
   /**
    * Converts plain Java values (as produced by SnakeYAML's {@code SafeConstructor}) into a tree,
-   * mirroring {@code ObjectMapper.valueToTree} defaults (dates become epoch millis).
+   * mirroring {@code ObjectMapper.valueToTree} defaults (dates become epoch millis). SnakeYAML
+   * yields {@code java.util.Date} for {@code !!timestamp} values, hence the suppression.
    */
-  @SuppressWarnings("JavaUtilDate") // SnakeYAML yields java.util.Date for !!timestamp values.
+  @SuppressWarnings("JavaUtilDate")
   static JsonNode fromObject(Object value) throws IOException {
     return switch (value) {
       case null -> FACTORY.nullNode();
@@ -132,6 +137,17 @@ final class JsonTrees {
       }
       default -> FACTORY.textNode(value.toString());
     };
+  }
+
+  /** Renders a tree as compact JSON, like {@code JsonNode.toString()}. */
+  static String toJson(JsonNode node) {
+    var writer = new StringWriter();
+    try {
+      write(JSON_FACTORY.createGenerator(writer), node);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    return writer.toString();
   }
 
   /** Writes a tree with the same generator calls jackson-databind's node serializers make. */

@@ -202,12 +202,13 @@ graalvmNative {
     buildArgs.add("-Djava.awt.headless=true")
     buildArgs.add("-H:+UnlockExperimentalVMOptions")
     buildArgs.add("-H:IncludeLocales=en")
+    buildArgs.add("-H:+LocalizationOptimizedMode")
     buildArgs.add("-H:+RemoveUnusedSymbols")
     buildArgs.add("-H:+OmitInlinedMethodDebugLineInfo")
     buildArgs.add("--initialize-at-build-time=org.junit.platform.launcher.core.DefaultLauncherConfig")
   }
   metadataRepository {
-    enabled = true
+    enabled = false
   }
   toolchainDetection = false
 }
